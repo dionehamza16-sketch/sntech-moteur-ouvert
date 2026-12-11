@@ -1,5 +1,5 @@
 import { createStage } from './engine3d.js';
-import { LESSONS } from './lessons.js';
+import { LESSONS, CHAPITRES } from './lessons.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -72,12 +72,18 @@ function renderQuiz(box) {
 }
 
 function renderMenu() {
-  $('#list').replaceChildren(...LESSONS.map((l, i) => {
-    const a = el('a', { href: '#' + l.id, className: 'item' }, el('strong', { textContent: `${i + 1}. ${l.title}` }),
-      el('span', { textContent: scores[l.id] !== undefined ? `Quiz : ${scores[l.id]}/${l.quiz.length}` : l.short }));
-    if (i === index) a.setAttribute('aria-current', 'page');
-    return el('li', {}, a);
-  }));
+  const box = $('#list'); box.replaceChildren();
+  CHAPITRES.forEach(ch => {
+    const items = LESSONS.map((l, i) => ({ l, i })).filter(({ l }) => l.ch === ch.id);
+    if (!items.length) return;
+    box.append(el('li', { className: 'ch', textContent: `Chapitre ${ch.n} · ${ch.title}` }));
+    items.forEach(({ l, i }, k) => {
+      const a = el('a', { href: '#' + l.id, className: 'item' }, el('strong', { textContent: `${k + 1}. ${l.title}` }),
+        el('span', { textContent: scores[l.id] !== undefined ? `Quiz : ${scores[l.id]}/${l.quiz.length}` : l.short }));
+      if (i === index) a.setAttribute('aria-current', 'page');
+      box.append(el('li', {}, a));
+    });
+  });
 }
 
 function open() {
@@ -86,7 +92,9 @@ function open() {
   stage?.load(lesson.id);
   stage?.setTags(lesson.parts);
   $('#title').textContent = lesson.title;
-  $('#kicker').textContent = `Leçon ${index + 1} sur ${LESSONS.length}`;
+  const ch = CHAPITRES.find(c => c.id === lesson.ch) || CHAPITRES[0];
+  const mates = LESSONS.filter(l => l.ch === ch.id), pos = mates.findIndex(l => l.id === lesson.id) + 1;
+  $('#kicker').textContent = `Chapitre ${ch.n} · ${ch.title} — leçon ${pos} sur ${mates.length}`;
   document.title = `${lesson.title} — SNTECH`;
   const extra = $('#extra'); extra.replaceChildren();
   if (lesson.control) {
