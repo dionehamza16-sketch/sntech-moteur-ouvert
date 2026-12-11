@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNTECH — le moteur expliqué en 3D</title>
+<meta name="description" content="Cours interactif 3D SNTECH sur le moteur de voiture : leçons animées, pièces annotées, quiz. En français, sans compte.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a63d24'/%3E%3Cpath d='M9 6v14M23 6v14' stroke='white' stroke-width='3'/%3E%3Crect x='11' y='10' width='10' height='7' rx='1' fill='white'/%3E%3Cpath d='M16 17v9' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <button id="toc" class="btn" type="button">Sommaire</button>
+  <span class="brand">SNTECH <small>Moteur ouvert</small></span>
+  <button id="project" class="btn" type="button" aria-pressed="false">Mode classe</button>
+</header>
+<main>
+  <section id="scene" aria-label="Modèle">
+    <div id="view3d">
+    <p id="phase"></p>
+    <p id="hint">Glisser pour tourner · Molette ou pincer pour zoomer</p>
+    <p id="bubble" hidden></p>
+    <p id="nogl" hidden>La 3D n’est pas disponible sur ce navigateur. Les textes et les quiz restent accessibles.</p>
+    </div>
+    <div class="controls">
+      <div id="extra"></div>
+      <div class="row">
+        <button id="play" class="btn primary" type="button">Pause</button>
+        <label class="grow">Position du cycle<input id="scrub" type="range" min="0" max="999" value="0"></label>
+      </div>
+      <div class="row">
+        <label class="grow">Vitesse<input id="speed" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+        <button id="labels" class="btn" type="button" aria-pressed="false">Étiquettes</button>
+        <button id="view" class="btn" type="button">Recentrer</button>
+      </div>
+    </div>
+  </section>
+  <section id="panel" aria-labelledby="title">
+    <p id="kicker"></p>
+    <h1 id="title"></h1>
+    <div role="tablist">
+      <button role="tab" data-tab="comprendre" type="button">Comprendre</button>
+      <button role="tab" data-tab="pieces" type="button">Pièces</button>
+      <button role="tab" data-tab="etapes" type="button">Étapes</button>
+      <button role="tab" data-tab="quiz" type="button">Quiz</button>
+    </div>
+    <div id="content" role="tabpanel"></div>
+    <nav class="row"><button id="prev" class="btn" type="button">← Précédente</button><button id="next" class="btn primary" type="button">Suivante →</button></nav>
+  </section>
+</main>
+<dialog id="menu" aria-label="Sommaire">
+  <div class="row"><h2>Chapitre 1 · Le moteur</h2><button id="close" class="btn" type="button">Fermer</button></div>
+  <ol id="list"></ol>
+</dialog>
+<footer id="credit">SNTECH · D’après le cours « Spark to Wheels » de Dilum Sanjaya, licence MIT · Textes et modèles 3D propres à SNTECH</footer>
+<noscript>Activez JavaScript pour suivre ce cours.</noscript>
+<script>/*JS*/</script>
+</body>
+</html>
