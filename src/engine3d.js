@@ -438,9 +438,133 @@ function lubrication() {
   };
 }
 
+
+// ---------- chapitre 2 : air et carburant ----------
+function airPath() {
+  const k = kit();
+  k.box(0.55, 1.2, 1.05, 0x2b333a, 'prise', [-4.55, 0.9, 0.1], k.group, P.mats.paint(0x2b333a));
+  k.box(0.42, 0.95, 0.8, C.dark, 'prise', [-4.85, 0.9, 0.1], k.group, P.mats.ghost(C.dark, 0.55));
+  k.box(2.1, 1.8, 1.95, 0x2b333a, 'boite', [-3.2, 0.45, 0.1], k.group, P.mats.ghost(0x2b333a, 0.5));
+  for (const y of [1.35, -0.45]) k.box(2.14, 0.08, 1.99, C.dark, 'boite', [-3.2, y, 0.1]);
+  for (let i = 0; i < 14; i++) {
+    const p = k.box(0.05, 1.32, 1.6, 0xf3f0e8, 'filtre', [-3.98 + i * 0.13, 0.45, 0.1], k.group, P.mats.ceramic());
+    p.rotation.y = 0.55;
+  }
+  k.part('conduit', P.tube([[-2.15, 0.8, 0.35], [-1.5, 1.0, 0.4], [-0.8, 1.0, 0.35], [-0.1, 0.9, 0.2]], 0.25, P.mats.rubber(), k.group));
+  k.part('papillon', P.cylX(0.45, 0.6, P.mats.alu(), [0.45, 0.88, 0.15], k.group));
+  const disc = P.mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 40), P.mats.steel(), [0.45, 0.88, 0.15], k.group);
+  disc.rotation.z = Math.PI / 2; k.part('papillon', disc);
+  k.box(2.1, 0.7, 0.95, 0x9ba2a8, 'collecteur', [2.2, 0.9, 0.15], k.group, P.mats.casting());
+  for (let i = 0; i < 4; i++) k.part('conduits', P.tube([[1.45 + i * 0.5, 0.62, 0.15], [1.45 + i * 0.5, 0.1, 0.15], [1.45 + i * 0.5, -0.5, 0.15]], 0.15, P.mats.casting(), k.group));
+  k.box(2.8, 1.0, 1.25, C.blockDark, 'conduits', [2.5, -1.0, 0.15], k.group, P.mats.ghost(C.blockDark, 0.3));
+  const feed = flow(k, 'flux', [[-4.6, 0.9, 0.1], [-3.9, 0.85, 0.1], [-2.9, 0.85, 0.2], [-1.5, 1.0, 0.4], [-0.4, 0.95, 0.2], [0.45, 0.88, 0.15], [1.4, 0.9, 0.15], [2.2, 0.9, 0.15], [2.4, 0.2, 0.15], [2.4, -0.8, 0.15]], 34, C.intake);
+  return {
+    ...k, cycle: 720, view: [0.4, 0.9, 11.5, 0, 0.1, 0],
+    phase: (a, s) => 'Régime ' + s.regime + ' tr/min · papillon ' + (s.regime < 1400 ? 'presque fermé' : 'ouvert'),
+    update(a, s) {
+      feed(a / 720 * (0.5 + s.regime / 4000), null, true);
+      disc.rotation.z = Math.PI / 2 + 0.12 + 0.55 * s.regime / 6000;
+    },
+  };
+}
+
+function throttleBody() {
+  const k = kit();
+  k.part('corps', P.cylX(0.85, 1.5, P.mats.alu(), [0, 0, 0], k.group));
+  k.part('corps', P.cylX(0.72, 1.54, P.mats.ghost(0x1d1f22, 0.45), [0, 0, 0], k.group));
+  for (const x of [-0.78, 0.78]) k.part('corps', P.cylX(0.98, 0.1, P.mats.casting(), [x, 0, 0], k.group));
+  k.part('axe', P.cylX(0.07, 2.1, P.mats.steel(), [0, 0, 0], k.group));
+  const disc = P.mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.04, 48), P.mats.steel(), [0, 0, 0], k.group);
+  disc.rotation.z = Math.PI / 2; k.part('papillon', disc);
+  k.box(0.6, 0.55, 0.55, 0x2b333a, 'moteur', [1.2, 0, 0], k.group, P.mats.paint(0x2b333a));
+  k.part('moteur', P.cylX(0.17, 0.22, P.mats.brass(), [0.9, 0, 0], k.group));
+  const sp = P.spring(0.2, 0.6, 6, 0.022, P.mats.steel(), k.group, [-1.05, 0, 0]); sp.rotation.z = Math.PI / 2; k.part('ressort', sp);
+  k.box(0.34, 0.3, 0.36, 0x1d1f22, 'capteur', [1.2, 0.5, 0], k.group, P.mats.paint(0x1d1f22));
+  k.part('bypass', P.tube([[0.15, 0.9, 0.55], [0.75, 1.05, 0.55], [0.75, 0.0, 0.62], [0.15, -0.75, 0.55]], 0.075, P.mats.alu(), k.group));
+  const air = flow(k, 'flux', [[-2.3, 0.05, 0], [-1.1, 0.02, 0], [0, 0, 0], [1.1, 0, 0], [2.3, 0.02, 0]], 24, C.intake);
+  const idle = flow(k, 'flux', [[-1.6, 0.85, 0.55], [0.15, 0.9, 0.55], [0.75, 0.4, 0.6], [0.15, -0.7, 0.55], [1.6, -0.8, 0.3]], 12, C.fuel, 0.06);
+  return {
+    ...k, cycle: 720, view: [0.3, 0.6, 7.4, 0, 0, 0],
+    phase: (a, s) => s.pedale < 4 ? 'Papillon fermé : le moteur respire par le by-pass' : 'Papillon ouvert à ' + Math.round(s.pedale * 0.8) + '°',
+    update(a, s) {
+      const open = s.pedale / 100;
+      disc.rotation.z = Math.PI / 2 + 0.06 + open * 1.35;
+      air(a / 720 * (0.4 + open * 3), null, open > 0.04);
+      idle(a / 720 * 0.8, null, open < 0.5);
+    },
+  };
+}
+
+function injection() {
+  const k = kit();
+  k.box(2.9, 2.2, 1.5, C.blockDark, 'chambre', [0.4, 0.5, 0], k.group, P.mats.ghost(C.blockDark, 0.2));
+  const bore = P.mesh(new THREE.CylinderGeometry(0.66, 0.66, 1.7, 44, 1, true), P.mats.ghost(0xdfe6ea, 0.28), [0.9, 0.35, 0], k.group);
+  k.part('chambre', bore);
+  const pist = P.group(k.group, [0.9, -0.2, 0]);
+  k.part('piston', P.mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.7, 44), P.mats.alu(), null, pist));
+  k.part('piston', P.mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.12, 44), P.mats.forged(), [0, 0.38, 0], pist));
+  k.part('soupape', P.tube([[-2.6, 1.25, 0], [-1.4, 1.2, 0], [-0.2, 1.0, 0], [0.55, 0.85, 0]], 0.3, P.mats.alu(), k.group));
+  const v = P.valve(k.group, 0x2f80d0); v.position.set(0.62, 0.35, 0); k.part('soupape', v);
+  k.part('rampe', P.cylX(0.13, 1.9, P.mats.brass(), [-0.5, 2.1, 0], k.group));
+  const inj = P.injector(k.group, [-0.35, 1.05, 0]);
+  inj.rotation.z = -0.55; k.part('injecteur', inj);
+  const drops = [];
+  for (let i = 0; i < 26; i++) drops.push(k.sphere(0.032 + (i % 3) * 0.008, C.fuel, 'jet', [0, 0, 0], k.group, P.mats.paint(C.fuel)));
+  const mix = P.mesh(new THREE.SphereGeometry(0.72, 24, 16), P.mats.ghost(0xd79b22, 0.14), [0.8, 0.6, 0], k.group);
+  k.part('chambre', mix);
+  return {
+    ...k, cycle: 720, view: [0.2, 0.7, 9.6, 0.2, 0.3, 0],
+    phase: (a, s) => {
+      const t = mod(a, 720);
+      return t < 70 ? 'Injection : aiguille levée ' + s.pulse + ' ms' : t < 180 ? 'Admission : air et brouillard entrent' : t < 360 ? 'Compression : le mélange est comprimé' : 'Détente puis échappement';
+    },
+    update(a, s) {
+      const t = mod(a, 720), open = t < 70;
+      drops.forEach((d, i) => {
+        d.visible = open;
+        const p = i / drops.length, spread = 0.18 * p;
+        d.position.set(-0.15 + p * 0.62, 0.95 - p * 0.6, (i % 2 ? 1 : -1) * spread * (0.6 + 0.4 * Math.sin(i)));
+      });
+      mix.material.opacity = open ? 0.06 : 0.15;
+      const stroke = Math.floor(t / 180);
+      pist.position.y = stroke === 0 ? 0.1 - 0.5 * (t % 180) / 180 : stroke === 1 ? -0.4 + 0.5 * ((t - 180) % 180) / 180 : 0.1;
+    },
+  };
+}
+
+function exhaustLine() {
+  const k = kit();
+  k.box(2.9, 1.2, 1.3, C.blockDark, 'collecteur', [-0.6, 1.0, 0], k.group, P.mats.ghost(C.blockDark, 0.22));
+  [-2.0, -1.2, -0.4, 0.4].forEach(x => {
+    k.part('collecteur', P.tube([[x, 0.6, 0], [x, 0.05, 0.1], [x * 0.45, -0.45, 0.35], [0.15, -0.6, 0.45]], 0.14, P.mats.iron(), k.group));
+  });
+  k.part('collecteur', P.cylX(0.4, 1.0, P.mats.iron(), [0.85, -0.6, 0.45], k.group));
+  k.part('collecteur', P.cylX(0.2, 0.8, P.mats.iron(), [1.75, -0.6, 0.45], k.group));
+  k.part('sonde', P.cylX(0.08, 0.3, P.mats.brass(), [1.35, -0.25, 0.45], k.group)).rotation.z = Math.PI / 2;
+  k.part('sonde', P.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 20), P.mats.steel(), [1.35, -0.25, 0.62], k.group)).rotation.x = 0;
+  k.part('catalyseur', P.cylX(0.58, 1.4, P.mats.alu(), [2.7, -0.6, 0.45], k.group));
+  for (let i = 0; i < 9; i++) {
+    const gx = -0.28 + (i % 3) * 0.28, gy = -0.28 + Math.floor(i / 3) * 0.28;
+    k.part('catalyseur', P.cylX(0.09, 1.36, P.mats.ceramic(), [2.7, -0.6 + gy, 0.45 + gx], k.group, 12));
+  }
+  k.box(1.9, 1.05, 1.05, 0xb9bec3, 'silencieux', [4.4, -0.6, 0.45], k.group, P.mats.alu());
+  for (let i = 0; i < 3; i++) k.box(0.05, 0.9, 0.9, 0x8b9299, 'silencieux', [4.0 + i * 0.4, -0.6, 0.45], k.group, P.mats.casting());
+  k.part('sortie', P.cylX(0.16, 0.9, P.mats.chrome(), [5.75, -0.6, 0.45], k.group));
+  const gas = flow(k, 'gaz', [[-2.0, 0.6, 0], [-1.2, 0.2, 0.2], [-0.2, -0.4, 0.4], [0.9, -0.6, 0.45], [1.8, -0.6, 0.45], [2.7, -0.6, 0.45], [3.6, -0.6, 0.45], [4.4, -0.6, 0.45], [5.4, -0.6, 0.45], [6.1, -0.6, 0.45]], 42, C.power, 0.1);
+  return {
+    ...k, cycle: 720, view: [1.2, 0.7, 11, 1.4, -0.3, 0],
+    phase: (a, s) => s.gazTemp < 300 ? 'Catalyseur froid : il ne traite pas encore les gaz' : 'Catalyseur chaud : azote, vapeur d’eau et gaz carbonique',
+    update(a, s) {
+      const hot = s.gazTemp > 600 ? C.power : s.gazTemp > 350 ? C.fuel : C.exhaust;
+      gas(a / 720, () => hot, true);
+    },
+  };
+}
+
 const BUILD = {
   quatre: () => single(), deux: twoStroke, cylindres: inline4, vvt: () => single({ vvt: true }),
   diesel: () => single({ diesel: true }), rotatif: rotary, froid: cooling, huile: lubrication,
+  air: airPath, papillon: throttleBody, injection, echappement: exhaustLine,
 };
 
 export function createStage(host, onPick) {
