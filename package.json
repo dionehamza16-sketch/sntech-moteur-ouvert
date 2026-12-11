@@ -1,0 +1,18 @@
+{
+  "name": "sntech-moteur-ouvert",
+  "version": "1.0.0",
+  "description": "Cours interactif 3D SNTECH : le moteur de voiture expliqué en leçons animées.",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "SNTECH DIGITAL",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
