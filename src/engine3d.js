@@ -346,11 +346,14 @@ function flow(k, key, pts, n, color, radius = 0.09) {
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'catmullrom', 0.05);
   k.add(new THREE.TubeGeometry(curve, 100, radius * 1.7, 10), color, key, null, k.group, glass(color, 0.22));
   const dots = Array.from({ length: n }, () => k.sphere(radius, color, null, null, k.group, mat(color)));
-  return (t, col, on = true) => dots.forEach((d, i) => {
-    d.visible = on;
-    d.position.copy(curve.getPointAt(mod(i / n + t, 1)));
-    if (col) d.material.color.set(col(d.position));
-  });
+  return (t, col, on = true) => {
+    const tt = Number.isFinite(t) ? t : 0;
+    dots.forEach((d, i) => {
+      d.visible = on;
+      d.position.copy(curve.getPointAt(mod(i / n + tt, 1)));
+      if (col) d.material.color.set(col(d.position));
+    });
+  };
 }
 
 function cooling() {
@@ -460,10 +463,11 @@ function airPath() {
   const feed = flow(k, 'flux', [[-4.6, 0.9, 0.1], [-3.9, 0.85, 0.1], [-2.9, 0.85, 0.2], [-1.5, 1.0, 0.4], [-0.4, 0.95, 0.2], [0.45, 0.88, 0.15], [1.4, 0.9, 0.15], [2.2, 0.9, 0.15], [2.4, 0.2, 0.15], [2.4, -0.8, 0.15]], 34, C.intake);
   return {
     ...k, cycle: 720, view: [0.4, 0.9, 11.5, 0, 0.1, 0],
-    phase: (a, s) => 'Régime ' + s.regime + ' tr/min · papillon ' + (s.regime < 1400 ? 'presque fermé' : 'ouvert'),
+    phase: (a, s) => 'Régime ' + (Number.isFinite(+s.regime) ? +s.regime : 900) + ' tr/min · papillon ' + (s.regime < 1400 ? 'presque fermé' : 'ouvert'),
     update(a, s) {
-      feed(a / 720 * (0.5 + s.regime / 4000), null, true);
-      disc.rotation.z = Math.PI / 2 + 0.12 + 0.55 * s.regime / 6000;
+      const reg = Number.isFinite(+s.regime) ? +s.regime : 900;
+      feed(a / 720 * (0.5 + reg / 4000), null, true);
+      disc.rotation.z = Math.PI / 2 + 0.12 + 0.55 * reg / 6000;
     },
   };
 }
@@ -485,9 +489,9 @@ function throttleBody() {
   const idle = flow(k, 'flux', [[-1.6, 0.85, 0.55], [0.15, 0.9, 0.55], [0.75, 0.4, 0.6], [0.15, -0.7, 0.55], [1.6, -0.8, 0.3]], 12, C.fuel, 0.06);
   return {
     ...k, cycle: 720, view: [0.3, 0.6, 7.4, 0, 0, 0],
-    phase: (a, s) => s.pedale < 4 ? 'Papillon fermé : le moteur respire par le by-pass' : 'Papillon ouvert à ' + Math.round(s.pedale * 0.8) + '°',
+    phase: (a, s) => (+s.pedale || 0) < 4 ? 'Papillon fermé : le moteur respire par le by-pass' : 'Papillon ouvert à ' + Math.round((+s.pedale || 0) * 0.8) + '°',
     update(a, s) {
-      const open = s.pedale / 100;
+      const open = (Number.isFinite(+s.pedale) ? +s.pedale : 0) / 100;
       disc.rotation.z = Math.PI / 2 + 0.06 + open * 1.35;
       air(a / 720 * (0.4 + open * 3), null, open > 0.04);
       idle(a / 720 * 0.8, null, open < 0.5);
@@ -516,7 +520,7 @@ function injection() {
     ...k, cycle: 720, view: [0.2, 0.7, 9.6, 0.2, 0.3, 0],
     phase: (a, s) => {
       const t = mod(a, 720);
-      return t < 70 ? 'Injection : aiguille levée ' + s.pulse + ' ms' : t < 180 ? 'Admission : air et brouillard entrent' : t < 360 ? 'Compression : le mélange est comprimé' : 'Détente puis échappement';
+      return t < 70 ? 'Injection : aiguille levée ' + (Number.isFinite(+s.pulse) ? +s.pulse : 4) + ' ms' : t < 180 ? 'Admission : air et brouillard entrent' : t < 360 ? 'Compression : le mélange est comprimé' : 'Détente puis échappement';
     },
     update(a, s) {
       const t = mod(a, 720), open = t < 70;
@@ -553,9 +557,10 @@ function exhaustLine() {
   const gas = flow(k, 'gaz', [[-2.0, 0.6, 0], [-1.2, 0.2, 0.2], [-0.2, -0.4, 0.4], [0.9, -0.6, 0.45], [1.8, -0.6, 0.45], [2.7, -0.6, 0.45], [3.6, -0.6, 0.45], [4.4, -0.6, 0.45], [5.4, -0.6, 0.45], [6.1, -0.6, 0.45]], 42, C.power, 0.1);
   return {
     ...k, cycle: 720, view: [1.2, 0.7, 11, 1.4, -0.3, 0],
-    phase: (a, s) => s.gazTemp < 300 ? 'Catalyseur froid : il ne traite pas encore les gaz' : 'Catalyseur chaud : azote, vapeur d’eau et gaz carbonique',
+    phase: (a, s) => (+s.gazTemp || 0) < 300 ? 'Catalyseur froid : il ne traite pas encore les gaz' : 'Catalyseur chaud : azote, vapeur d’eau et gaz carbonique',
     update(a, s) {
-      const hot = s.gazTemp > 600 ? C.power : s.gazTemp > 350 ? C.fuel : C.exhaust;
+      const t = Number.isFinite(+s.gazTemp) ? +s.gazTemp : 600;
+      const hot = t > 600 ? C.power : t > 350 ? C.fuel : C.exhaust;
       gas(a / 720, () => hot, true);
     },
   };
