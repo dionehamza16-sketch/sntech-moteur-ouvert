@@ -89,7 +89,6 @@ function renderMenu() {
 function open() {
   const i = LESSONS.findIndex(l => '#' + l.id === location.hash);
   index = Math.max(0, i); lesson = LESSONS[index]; angle = 0; tab = 'comprendre';
-  stage?.load(lesson.id);
   stage?.setTags(lesson.parts);
   $('#title').textContent = lesson.title;
   const ch = CHAPITRES.find(c => c.id === lesson.ch) || CHAPITRES[0];
@@ -104,6 +103,7 @@ function open() {
     const inp = el('input', { type: 'range', min: c.min, max: c.max, value: c.value, oninput: e => setControl(e.target.value) });
     extra.append(el('label', {}, el('span', { textContent: c.label + ' : ' }), out, inp));
   }
+  stage?.load(lesson.id);
   $('#prev').disabled = index === 0; $('#next').disabled = index === LESSONS.length - 1;
   $('#menu').open && $('#menu').close();
   renderMenu(); renderTab(); select(null); $('#panel').scrollTop = 0;
